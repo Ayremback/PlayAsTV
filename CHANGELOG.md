@@ -13,10 +13,13 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - PlayAsTV branding (formerly internal name `XboxTVClient`).
-- English README, `RESEARCH.md`, `CONTRIBUTING.md`, MIT license.
+- English README (TL;DR, “people try vs proved”, app reference), `RESEARCH.md`,
+  `CONTRIBUTING.md`, MIT license, CI, pinned findings issue.
+- Win-x64 release zip on GitHub Releases.
 - Profiles for Fortnite / GTA VI / Tizen variants.
 - Tizen JS bridge (`js_bridge`), request capture, UI refusal message capture.
 - Privacy-oriented logging (`SecuriteJournal`) and `.gitignore` for local sessions.
+- English configuration error messages; F12 closed by default (no auto overlays).
 
 ### Removed
 

@@ -54,7 +54,9 @@ API body:
 }
 ```
 
-Full lab notes: [`RESEARCH.md`](RESEARCH.md) · French original: [`ESSAIS.md`](ESSAIS.md)
+Full lab notes: [`RESEARCH.md`](RESEARCH.md) · French original: [`ESSAIS.md`](ESSAIS.md) ·  
+Community thread: [Findings & discussion (#1)](https://github.com/Ayremback/PlayAsTV/issues/1) ·  
+Download: [Releases](https://github.com/Ayremback/PlayAsTV/releases)
 
 ---
 

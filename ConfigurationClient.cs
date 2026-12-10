@@ -78,7 +78,7 @@ internal sealed class ConfigurationClient
     {
         var (chemin, cookiesTiers) = ResoudreChemin(arguments);
         if (!File.Exists(chemin))
-            throw new ConfigurationInvalideException("Fichier de configuration introuvable : " + chemin);
+            throw new ConfigurationInvalideException("Configuration file not found: " + chemin);
 
         string texte;
         try
@@ -87,7 +87,7 @@ internal sealed class ConfigurationClient
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new ConfigurationInvalideException($"Impossible de lire {chemin} : {ex.Message}");
+            throw new ConfigurationInvalideException($"Cannot read {chemin} : {ex.Message}");
         }
 
         JsonDocument document;
@@ -102,13 +102,13 @@ internal sealed class ConfigurationClient
         catch (JsonException ex)
         {
             throw new ConfigurationInvalideException(
-                $"JSON invalide dans {chemin} (ligne {ex.LineNumber}, position {ex.BytePositionInLine}) : {ex.Message}");
+                $"Invalid JSON in {chemin} (line {ex.LineNumber}, position {ex.BytePositionInLine}) : {ex.Message}");
         }
 
         using (document)
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-                throw new ConfigurationInvalideException($"La racine de {chemin} doit être un objet JSON.");
+                throw new ConfigurationInvalideException($"Root of {chemin} must be a JSON object.");
 
             return Lire(document.RootElement, chemin, cookiesTiers);
         }
@@ -152,11 +152,11 @@ internal sealed class ConfigurationClient
     private void EcrireChampUrl(string champ, string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new ConfigurationInvalideException($"{champ} invalide : « {url} ». Une URL http ou https absolue est requise.");
+            throw new ConfigurationInvalideException($"{champ} invalid: '{url}'. Absolute http or https URL required.");
 
         var texte = File.ReadAllText(Chemin);
         if (JsonNode.Parse(texte) is not JsonObject noeud)
-            throw new ConfigurationInvalideException("La racine de " + Chemin + " doit être un objet JSON.");
+            throw new ConfigurationInvalideException("Root of " + Chemin + " must be a JSON object.");
 
         noeud[champ] = url;
         var options = new JsonSerializerOptions
@@ -177,11 +177,11 @@ internal sealed class ConfigurationClient
             if (argument.StartsWith("--cookies-tiers=", StringComparison.OrdinalIgnoreCase))
             {
                 if (cookiesTiers)
-                    throw new ConfigurationInvalideException("L'argument --cookies-tiers est indiqué plusieurs fois.");
+                    throw new ConfigurationInvalideException("--cookies-tiers was specified more than once.");
                 if (!argument.Equals("--cookies-tiers=autoriser", StringComparison.OrdinalIgnoreCase))
                 {
                     throw new ConfigurationInvalideException(
-                        "Valeur inconnue pour --cookies-tiers. Valeur acceptée : autoriser.");
+                        "Unknown --cookies-tiers value. Accepted: autoriser.");
                 }
 
                 cookiesTiers = true;
@@ -189,16 +189,16 @@ internal sealed class ConfigurationClient
             }
 
             if (!argument.StartsWith("--profil=", StringComparison.Ordinal))
-                throw new ConfigurationInvalideException("Argument inconnu : " + argument);
+                throw new ConfigurationInvalideException("Unknown argument: " + argument);
 
             if (profil is not null)
-                throw new ConfigurationInvalideException("L'argument --profil est indiqué plusieurs fois.");
+                throw new ConfigurationInvalideException("--profil was specified more than once.");
 
             profil = argument["--profil=".Length..];
             if (!NomProfilValide(profil))
             {
                 throw new ConfigurationInvalideException(
-                    "Nom de profil invalide. Exemple : --profil=tizen8");
+                    "Invalid profile name. Example: --profil=tizen8");
             }
         }
 
@@ -244,12 +244,12 @@ internal sealed class ConfigurationClient
         var xstsToken = LireXstsToken(racine, chemin);
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new ConfigurationInvalideException($"stream_url invalide dans {chemin} : « {url} ». Une URL http ou https absolue est requise.");
+            throw new ConfigurationInvalideException($"Invalid stream_url in {chemin} : '{url}'. Absolute http or https URL required.");
 
         if (!ModesCollecte.Contains(mode))
         {
             throw new ConfigurationInvalideException(
-                $"collect_mode invalide dans {chemin} : « {mode} ». Valeurs acceptées : complet, redirections, silence.");
+                $"Invalid collect_mode in {chemin} : '{mode}'. Accepted: complet, redirections, silence.");
         }
 
         if (!spoof)
@@ -303,7 +303,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("xsts_token", out var valeur))
             return "";
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"xsts_token doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"xsts_token must be a string in {chemin}.");
         return valeur.GetString() ?? "";
     }
 
@@ -312,7 +312,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("fiche_url", out var valeur))
             return "";
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"fiche_url doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"fiche_url must be a string in {chemin}.");
 
         var texte = valeur.GetString() ?? "";
         if (texte.Length == 0)
@@ -320,7 +320,7 @@ internal sealed class ConfigurationClient
         if (!Uri.TryCreate(texte, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
             throw new ConfigurationInvalideException(
-                $"fiche_url invalide dans {chemin} : « {texte} ». Une URL http ou https absolue est requise, ou une chaîne vide.");
+                $"Invalid fiche_url in {chemin} : '{texte}'. Absolute http or https URL required, or empty string.");
         }
 
         return texte;
@@ -333,7 +333,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("bibliotheque_url", out var valeur))
             return BibliothequeParDefaut;
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"bibliotheque_url doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"bibliotheque_url must be a string in {chemin}.");
 
         var texte = valeur.GetString() ?? "";
         if (texte.Length == 0)
@@ -341,7 +341,7 @@ internal sealed class ConfigurationClient
         if (!Uri.TryCreate(texte, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
             throw new ConfigurationInvalideException(
-                $"bibliotheque_url invalide dans {chemin} : « {texte} ». Une URL http ou https absolue est requise.");
+                $"Invalid bibliotheque_url in {chemin} : '{texte}'. Absolute http or https URL required.");
         }
 
         return texte;
@@ -352,7 +352,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("lancement_url", out var valeur))
             return "";
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"lancement_url doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"lancement_url must be a string in {chemin}.");
 
         var texte = valeur.GetString() ?? "";
         if (texte.Length == 0)
@@ -360,7 +360,7 @@ internal sealed class ConfigurationClient
         if (!Uri.TryCreate(texte, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
             throw new ConfigurationInvalideException(
-                $"lancement_url invalide dans {chemin} : « {texte} ». Une URL http ou https absolue est requise, ou une chaîne vide.");
+                $"Invalid lancement_url in {chemin} : '{texte}'. Absolute http or https URL required, or empty string.");
         }
 
         return texte;
@@ -371,7 +371,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty(champ, out var valeur))
             return defaut;
         if (valeur.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-            throw new ConfigurationInvalideException($"{champ} doit être un booléen dans {chemin}.");
+            throw new ConfigurationInvalideException($"{champ} must be a boolean in {chemin}.");
         return valeur.GetBoolean();
     }
 
@@ -380,7 +380,7 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("spoof", out var valeur))
             return true;
         if (valeur.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-            throw new ConfigurationInvalideException($"spoof doit être un booléen dans {chemin}.");
+            throw new ConfigurationInvalideException($"spoof must be a boolean in {chemin}.");
         return valeur.GetBoolean();
     }
 
@@ -399,13 +399,13 @@ internal sealed class ConfigurationClient
         if (!racine.TryGetProperty("headers_scope", out var valeur))
             return "all";
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"headers_scope doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"headers_scope must be a string in {chemin}.");
 
         var portee = (valeur.GetString() ?? "").Trim().ToLowerInvariant();
         if (!PorteesEntetes.Contains(portee))
         {
             throw new ConfigurationInvalideException(
-                $"headers_scope invalide dans {chemin} : « {valeur.GetString()} ». Valeurs acceptées : all, document.");
+                $"Invalid headers_scope in {chemin} : '{valeur.GetString()}'. Accepted: all, document.");
         }
 
         return portee;
@@ -414,21 +414,21 @@ internal sealed class ConfigurationClient
     private static Dictionary<string, string> LireEntetes(JsonElement racine, string chemin)
     {
         if (!racine.TryGetProperty("headers", out var entetes))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : headers");
+            throw new ConfigurationInvalideException($"Missing field in {chemin}: headers");
         if (entetes.ValueKind != JsonValueKind.Object)
-            throw new ConfigurationInvalideException($"headers doit être un objet dans {chemin}.");
+            throw new ConfigurationInvalideException($"headers must be an object in {chemin}.");
 
         var resultat = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var propriete in entetes.EnumerateObject())
         {
             if (propriete.Value.ValueKind != JsonValueKind.String)
-                throw new ConfigurationInvalideException($"La valeur de l'en-tête « {propriete.Name} » doit être une chaîne dans {chemin}.");
+                throw new ConfigurationInvalideException($"Header value for '{propriete.Name}' must be a string in {chemin}.");
 
             var valeur = propriete.Value.GetString() ?? "";
             if (propriete.Name.Length == 0 || propriete.Name.IndexOfAny(['\r', '\n', ':']) >= 0)
-                throw new ConfigurationInvalideException($"Nom d'en-tête invalide dans {chemin} : « {propriete.Name} ».");
+                throw new ConfigurationInvalideException($"Invalid header name in {chemin}: '{propriete.Name}'.");
             if (valeur.IndexOfAny(['\r', '\n']) >= 0)
-                throw new ConfigurationInvalideException($"Valeur d'en-tête invalide pour « {propriete.Name} » dans {chemin}.");
+                throw new ConfigurationInvalideException($"Invalid header value for '{propriete.Name}' in {chemin}.");
 
             resultat[propriete.Name] = valeur;
         }
@@ -439,9 +439,9 @@ internal sealed class ConfigurationClient
     private static EnvironnementJs LireEnvironnement(JsonElement racine, string chemin)
     {
         if (!racine.TryGetProperty("js_env", out var environnement))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : js_env");
+            throw new ConfigurationInvalideException($"Missing field in {chemin} : js_env");
         if (environnement.ValueKind != JsonValueKind.Object)
-            throw new ConfigurationInvalideException($"js_env doit être un objet dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env must be an object in {chemin}.");
 
         return new EnvironnementJs
         {
@@ -457,16 +457,16 @@ internal sealed class ConfigurationClient
     private static List<MarqueUa> LireMarques(JsonElement environnement, string chemin)
     {
         if (!environnement.TryGetProperty("ua_brands", out var marques))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : js_env.ua_brands");
+            throw new ConfigurationInvalideException($"Missing field in {chemin} : js_env.ua_brands");
         if (marques.ValueKind != JsonValueKind.Array || marques.GetArrayLength() == 0)
-            throw new ConfigurationInvalideException($"js_env.ua_brands doit être un tableau non vide dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env.ua_brands must be a non-empty array in {chemin}.");
 
         var liste = new List<MarqueUa>();
         var index = 0;
         foreach (var element in marques.EnumerateArray())
         {
             if (element.ValueKind != JsonValueKind.Object)
-                throw new ConfigurationInvalideException($"js_env.ua_brands[{index}] doit être un objet dans {chemin}.");
+                throw new ConfigurationInvalideException($"js_env.ua_brands[{index}] must be an object in {chemin}.");
 
             var marque = LireTexte(element, "brand", chemin, autoriseVide: false);
             var version = LireVersionMarque(element, chemin, index);
@@ -480,7 +480,7 @@ internal sealed class ConfigurationClient
     private static string LireVersionMarque(JsonElement element, string chemin, int index)
     {
         if (!element.TryGetProperty("version", out var valeur))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : js_env.ua_brands[{index}].version");
+            throw new ConfigurationInvalideException($"Missing field in {chemin} : js_env.ua_brands[{index}].version");
 
         var version = valeur.ValueKind switch
         {
@@ -492,7 +492,7 @@ internal sealed class ConfigurationClient
         };
 
         if (version.Length == 0)
-            throw new ConfigurationInvalideException($"js_env.ua_brands[{index}].version est vide dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env.ua_brands[{index}].version is empty in {chemin}.");
         return version;
     }
 
@@ -501,7 +501,7 @@ internal sealed class ConfigurationClient
         if (!objet.TryGetProperty(champ, out var valeur))
             return defaut;
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"Le champ js_env.{champ} doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"Field js_env.{champ} must be a string in {chemin}.");
 
         var texte = valeur.GetString() ?? "";
         return texte.Length == 0 ? defaut : texte;
@@ -519,20 +519,20 @@ internal sealed class ConfigurationClient
         if (!objet.TryGetProperty(champ, out var valeur))
             return defaut;
         if (valeur.ValueKind != JsonValueKind.Number || !valeur.TryGetDouble(out var nombre) || nombre <= 0 || double.IsNaN(nombre))
-            throw new ConfigurationInvalideException($"js_env.{champ} doit être un nombre strictement positif dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env.{champ} must be a strictly positive number in {chemin}.");
         return nombre;
     }
 
     private static string LireTexte(JsonElement racine, string champ, string chemin, bool autoriseVide)
     {
         if (!racine.TryGetProperty(champ, out var valeur))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : {champ}");
+            throw new ConfigurationInvalideException($"Missing field in {chemin} : {champ}");
         if (valeur.ValueKind != JsonValueKind.String)
-            throw new ConfigurationInvalideException($"Le champ {champ} doit être une chaîne dans {chemin}.");
+            throw new ConfigurationInvalideException($"Field {champ} must be a string in {chemin}.");
 
         var texte = valeur.GetString() ?? "";
         if (!autoriseVide && texte.Length == 0)
-            throw new ConfigurationInvalideException($"Le champ {champ} est vide dans {chemin}.");
+            throw new ConfigurationInvalideException($"Field {champ} is empty in {chemin}.");
         return texte;
     }
 
@@ -544,11 +544,11 @@ internal sealed class ConfigurationClient
     private static int LireEntier(JsonElement objet, string champ, string chemin, int minimum)
     {
         if (!objet.TryGetProperty(champ, out var valeur))
-            throw new ConfigurationInvalideException($"Champ manquant dans {chemin} : js_env.{champ}");
+            throw new ConfigurationInvalideException($"Missing field in {chemin} : js_env.{champ}");
         if (valeur.ValueKind != JsonValueKind.Number || !valeur.TryGetInt32(out var nombre))
-            throw new ConfigurationInvalideException($"js_env.{champ} doit être un entier dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env.{champ} doit être un entier in {chemin}.");
         if (nombre < minimum)
-            throw new ConfigurationInvalideException($"js_env.{champ} doit être ≥ {minimum} dans {chemin}.");
+            throw new ConfigurationInvalideException($"js_env.{champ} doit être ≥ {minimum} in {chemin}.");
         return nombre;
     }
 }

@@ -1,16 +1,21 @@
 # PlayAsTV
 
+[![CI](https://github.com/Ayremback/PlayAsTV/actions/workflows/build.yml/badge.svg)](https://github.com/Ayremback/PlayAsTV/actions/workflows/build.yml)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/8.0)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](#build--run)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Ayremback/PlayAsTV?include_prereleases)](https://github.com/Ayremback/PlayAsTV/releases)
 [![Status](https://img.shields.io/badge/GTA%20VI%20cloud-blocked-red)](#honest-status)
 [![Status](https://img.shields.io/badge/Fortnite%20cloud-works-success)](#honest-status)
 
-Windows client (**WinForms + WebView2**, **.NET 8**) that loads Xbox Cloud Gaming
-pages while presenting itself as a **Samsung Smart TV (Tizen 7/8)** — with request
-logging, an optional Tizen JS bridge, and external JSON profiles.
+**TL;DR:** PlayAsTV is a Windows **WebView2 research client** that opens Xbox Cloud
+Gaming as a **Samsung Tizen TV**. **Fortnite cloud works.** **GTA VI cloud does
+not** — Xbox returns `DeviceTypeNotAllowed` because the title only allows attested
+`XBOXONE` / `SCARLETT` / `SAMSUNGTV`. Spoofing UA / Tizen JS / headers cannot mint
+those device types. This repo exists so others **reuse the probe** and **skip the
+dead ends**.
 
-> This is a **research / probe tool**, not a working GTA VI PC cloud client.
+> Not a GTA VI unlocker. Not a hardware-attestation bypass.
 
 ## Honest status
 
@@ -19,14 +24,21 @@ logging, an optional Tizen JS bridge, and external JSON profiles.
 | **Fortnite** (cloud) | **Works** — session + video stream (`/stream/` + `<video>`) |
 | **GTA VI** (cloud, product `9NL3WWNZLZZN`) | **Does not work** — `DeviceTypeNotAllowed` |
 
+| People often try | What we proved |
+| --- | --- |
+| “Just use a Tizen User-Agent” | UI can look like a TV; session still refused |
+| Fake `SAMSUNGTV` on `device.auth` | **400** empty body (not forgeable) |
+| TV offerings (`xgputv`, …) | **403** `OfferingAccessDenied` |
+| Perfect Tizen JS bridge | Page launches `org.tizen.xbox.Service`, then still **400** |
+| Patch session body `deviceType` | Ignored; same `DeviceTypeNotAllowed` |
+
 GTA VI only allows attested device types:
 
 ```json
 "allowedDeviceTypes": ["XBOXONE", "SCARLETT", "SAMSUNGTV"]
 ```
 
-A WebView2 spoof on Windows **cannot** mint those types. PlayAsTV documents that
-wall so others do not waste weeks re-trying the same dead ends.
+A WebView2 spoof on Windows **cannot** mint those types.
 
 Captured UI message (French locale):
 

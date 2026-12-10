@@ -1,0 +1,31 @@
+# Build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Runtime / local data
+*.log
+journal*.txt
+run-*.txt
+WebView2/
+userdata/
+cookies/
+*.cookie
+*.bin
+
+# Secrets / local tokens (ne jamais publier)
+**/xsts_token*
+!**/*.json
+.env
+*.pem
+*.pfx
+secrets/
+
+# OS / IDE
+Thumbs.db
+Desktop.ini
+.idea/
+*.bak
+*.bak_*

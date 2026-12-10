@@ -1,0 +1,25 @@
+{
+  "user_agent": "Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) 108.0.5359.1/8.0 TV Safari/537.36",
+  "ua_suffix_token": " smarttv",
+  "headers": {
+    "X-MS-Device-Info": "{\"screenWidth\":1920,\"screenHeight\":1080}"
+  },
+  "js_env": {
+    "screen_width": 1920,
+    "screen_height": 1080,
+    "max_touch_points": 0,
+    "platform": "Linux armv8l",
+    "device_pixel_ratio": 1,
+    "ua_brands": [
+      { "brand": "Chromium", "version": "108" },
+      { "brand": "Google Chrome", "version": "108" },
+      { "brand": "Not?A_Brand", "version": "8" }
+    ]
+  },
+  "stream_url": "https://play.xbox.com/stream/9NL3WWNZLZZN/grand-theft-auto-vi",
+  "collect_mode": "complet",
+  "headers_scope": "all",
+  "spoof": false,
+  "auto_retour": false,
+  "lancement_url": "https://www.xbox.com/fr-FR/play/launch/grand-theft-auto-vi/9NL3WWNZLZZN"
+}

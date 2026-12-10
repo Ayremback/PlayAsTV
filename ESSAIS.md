@@ -1,5 +1,9 @@
 # Essais — streaming cloud GTA VI en se faisant passer pour une TV supportée
 
+> **Point d’entrée :** [`README.md`](README.md) (anglais, vitrine GitHub).  
+> **Lab notes EN :** [`RESEARCH.md`](RESEARCH.md).  
+> Ce fichier reste le **carnet de labo en français** : chronologie, statuts HTTP, preuves.
+
 Journal des pistes tentées pour obtenir une session de jeu en nuage sur GTA VI
 (`GRANDTHEFTAUTOVI`, produit `9NL3WWNZLZZN`) depuis l'app WinForms/WebView2, et
 conclusion technique.

@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>Profil externe : UA, en-têtes forcés, environnement JS attendu et URL du flux.</summary>
 internal sealed class ConfigurationClient

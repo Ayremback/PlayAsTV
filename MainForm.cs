@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Fenêtre sans bordure. Le WebView2 occupe tout le cadre ; le journal et la sonde se superposent sur F12.
@@ -60,7 +60,7 @@ internal sealed class MainForm : Form
         })()
         """;
 
-    // Curseur masqué, sélection de texte coupée, menu contextuel et zoom clavier/molette neutralisés.
+    // Sélection / menu contextuel / zoom navigateur neutralisés ; curseur système laissé visible.
     private const string ScriptInterface = """
         (function () {
           function poser() {
@@ -69,7 +69,7 @@ internal sealed class MainForm : Form
             if (!cible) return;
             var s = document.createElement("style");
             s.id = "__interfaceXtv";
-            s.textContent = "*{cursor:none !important;-webkit-user-select:none !important;user-select:none !important;}";
+            s.textContent = "*{-webkit-user-select:none !important;user-select:none !important;}";
             cible.appendChild(s);
           }
           poser();
@@ -115,6 +115,7 @@ internal sealed class MainForm : Form
     private int _popupsOuvertes;
     private int _dernierHttpPrincipal;
     private readonly Dictionary<Keys, long> _dernieresTouches = new();
+    private bool _modeCapture;
 
     public MainForm(ConfigurationClient configuration)
     {
@@ -124,7 +125,7 @@ internal sealed class MainForm : Form
         _observateur.QuandTokenFourni(_collecte.NoterTokenFourni);
         _collecte.Ouvrir();
 
-        Text = "Xbox TV";
+        Text = "PlayAsTV";
         StartPosition = FormStartPosition.Manual;
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Color.Black;
@@ -132,14 +133,13 @@ internal sealed class MainForm : Form
         Bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1280, 720);
         WindowState = FormWindowState.Maximized;
 
-        var curseurVide = CurseurVide();
-        Cursor = curseurVide;
+        Cursor = Cursors.Default;
         _navigateur = new WebView2
         {
             Dock = DockStyle.Fill,
             DefaultBackgroundColor = Color.Black,
             AllowExternalDrop = false,
-            Cursor = curseurVide
+            Cursor = Cursors.Default
         };
         // Le contrôle WebView2 avale les touches. OnKeyDown les renvoie quand même à l'hôte.
         _navigateur.KeyDown += (_, e) =>
@@ -170,7 +170,7 @@ internal sealed class MainForm : Form
             BackColor = Color.FromArgb(42, 42, 42),
             Font = new Font("Segoe UI", 9f),
             AutoEllipsis = true,
-            Text = "F2 page du jeu — F6 bibliothèque — F7 lancement — F8 marque l'erreur — F12 masque ce panneau — " + Path.GetFileName(_configuration.Chemin)
+            Text = "F2 game — F6 library — F7 launch — F8 mark error — F11 screenshot mode — F12 panel — " + Path.GetFileName(_configuration.Chemin)
         };
 
         _zoneSonde = new TextBox
@@ -187,7 +187,7 @@ internal sealed class MainForm : Form
             Font = new Font("Consolas", 9f),
             BackColor = Color.FromArgb(28, 32, 28),
             ForeColor = Color.FromArgb(210, 230, 210),
-            Text = "Sonde JS : en attente de la page."
+            Text = "JS probe: waiting for page."
         };
 
         _zoneEchec = new TextBox
@@ -215,7 +215,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(48, 48, 48),
             ForeColor = Color.FromArgb(230, 230, 230),
-            Text = "Exporter le rapport",
+            Text = "Export report",
             TabStop = false
         };
         exporter.FlatAppearance.BorderColor = Color.FromArgb(80, 80, 80);
@@ -228,7 +228,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(72, 40, 32),
             ForeColor = Color.FromArgb(255, 220, 200),
-            Text = "Purger les cookies",
+            Text = "Clear cookies",
             TabStop = false
         };
         purger.FlatAppearance.BorderColor = Color.FromArgb(120, 70, 56);
@@ -251,7 +251,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(48, 48, 48),
             ForeColor = Color.FromArgb(255, 196, 196),
-            Text = "Capturer la page courante",
+            Text = "Capture current page",
             TabStop = false
         };
         capturer.FlatAppearance.BorderColor = Color.FromArgb(120, 70, 70);
@@ -274,7 +274,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(32, 48, 40),
             ForeColor = Color.FromArgb(210, 235, 210),
-            Text = "Définir la page courante comme page du jeu",
+            Text = "Set current page as game page",
             TabStop = false
         };
         definirFiche.FlatAppearance.BorderColor = Color.FromArgb(70, 110, 80);
@@ -297,7 +297,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(32, 48, 40),
             ForeColor = Color.FromArgb(210, 235, 210),
-            Text = "Définir la page courante comme page de bibliothèque",
+            Text = "Set current page as library page",
             TabStop = false
         };
         definirBibliotheque.FlatAppearance.BorderColor = Color.FromArgb(70, 110, 80);
@@ -320,7 +320,7 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(48, 48, 48),
             ForeColor = Color.FromArgb(230, 230, 230),
-            Text = "Copier l'URL courante",
+            Text = "Copy current URL",
             TabStop = false
         };
         copierUrl.FlatAppearance.BorderColor = Color.FromArgb(80, 80, 80);
@@ -357,7 +357,7 @@ internal sealed class MainForm : Form
             Height = 636,
             Visible = false,
             BackColor = Color.FromArgb(18, 18, 18),
-            Cursor = curseurVide
+            Cursor = Cursors.Default
         };
         // Le dernier contrôle ajouté est ancré en premier.
         _panneau.Controls.Add(_zone);
@@ -374,22 +374,22 @@ internal sealed class MainForm : Form
         _indicateurSession = new Label
         {
             Dock = DockStyle.Bottom,
-            Height = 32,
+            Height = 36,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(12, 0, 8, 0),
-            Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-            Text = "session absente"
+            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            Text = "Xbox web session: none — no play.xbox.com / xboxlive.com cookies"
         };
         AppliquerIndicateur(false);
 
         _verdictFlux = new Label
         {
             Dock = DockStyle.Top,
-            Height = 36,
+            Height = 40,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(12, 0, 8, 0),
-            Font = new Font("Segoe UI", 13f, FontStyle.Bold),
-            Text = "en attente",
+            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            Text = "Video stream: idle — launch a title (F7 / stream) to start the 90s probe",
             BackColor = Color.FromArgb(72, 56, 12),
             ForeColor = Color.FromArgb(255, 196, 64)
         };
@@ -429,7 +429,7 @@ internal sealed class MainForm : Form
         FormClosing += EnregistrerCookiesAvantFermeture;
         SecuriteJournal.Signaux += AfficherDiagnostic;
 
-        Journal.Ecrire("Démarrage de Xbox TV.");
+        Journal.Ecrire("Démarrage de PlayAsTV.");
         Journal.Ecrire("Profil : " + _configuration.Chemin);
         Journal.Ecrire("spoof : " + (_configuration.Spoof ? "oui" : "non"));
         Journal.Ecrire("js_bridge : " + (_configuration.JsBridge ? "oui" : "non"));
@@ -472,14 +472,6 @@ internal sealed class MainForm : Form
         }
     }
 
-    /// <summary>Curseur transparent pour masquer la souris sur les zones WinForms.</summary>
-    private static Cursor CurseurVide()
-    {
-        using var bmp = new Bitmap(1, 1);
-        bmp.SetPixel(0, 0, Color.Transparent);
-        return new Cursor(bmp.GetHicon());
-    }
-
     /// <summary>F2, F6, F7, F8, F12 et Échap. Un doublon dans les 250 ms est ignoré.</summary>
     private bool TraiterTouche(Keys keyData)
     {
@@ -490,6 +482,7 @@ internal sealed class MainForm : Form
             case Keys.F6:
             case Keys.F7:
             case Keys.F8:
+            case Keys.F11:
             case Keys.F12:
                 break;
             default:
@@ -521,6 +514,10 @@ internal sealed class MainForm : Form
                 return true;
             case Keys.F8:
                 _ = MarquerErreurAsync();
+                return true;
+            case Keys.F11:
+                Journal.Session("Touche F11");
+                BasculerModeCapture();
                 return true;
             case Keys.F12:
                 Journal.Session("Touche F12");
@@ -579,7 +576,7 @@ internal sealed class MainForm : Form
                 return;
 
             var detail = ex is WebView2RuntimeNotFoundException
-                ? "Le runtime Microsoft Edge WebView2 n'est pas installé."
+                ? "Microsoft Edge WebView2 runtime is not installed."
                 : ex.Message;
             MessageBox.Show(
                 detail,
@@ -593,7 +590,7 @@ internal sealed class MainForm : Form
     {
         var dossier = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "XboxTVClient",
+            "PlayAsTV",
             "webview2");
         Directory.CreateDirectory(dossier);
         Journal.Ecrire("Dossier de données WebView2 : " + dossier);
@@ -876,13 +873,11 @@ internal sealed class MainForm : Form
         message.AppendLine();
         message.AppendLine(texte.Length == 0 ? "(page sans texte visible)" : texte);
 
+        // Log only — do not auto-open the F12 panel.
         if (!IsDisposed)
         {
             _zoneEchec.Text = message.ToString();
-            _zoneEchec.Visible = true;
-            _panneau.Visible = true;
-            _zoneEchec.SelectionStart = 0;
-            _zoneEchec.ScrollToCaret();
+            _zoneEchec.Visible = false;
         }
 
         Journal.Session("ÉCHEC principale HTTP " + http + " WebError=" + e.WebErrorStatus + " " + url);
@@ -1022,14 +1017,13 @@ internal sealed class MainForm : Form
         var propre = SecuriteJournal.Nettoyer(texte);
         if (propre.Length == 0 || _zoneDiag.Text.Contains(propre, StringComparison.Ordinal))
             return;
-        Journal.Session("Signal : " + propre.Replace(Environment.NewLine, " | "));
-        Journal.Ecrire("Signal d'authentification : " + propre.Replace(Environment.NewLine, " | "));
+        Journal.Session("Signal: " + propre.Replace(Environment.NewLine, " | "));
+        Journal.Ecrire("Auth signal: " + propre.Replace(Environment.NewLine, " | "));
+        // Buffer for the F12 panel only — never pop overlays on the main view.
         if (_zoneDiag.TextLength > 0)
             _zoneDiag.AppendText(Environment.NewLine + Environment.NewLine);
         _zoneDiag.AppendText(propre);
-        _zoneDiag.Visible = true;
-        _zoneDiag.SelectionStart = _zoneDiag.TextLength;
-        _zoneDiag.ScrollToCaret();
+        _zoneDiag.Visible = false;
     }
 
     private async Task CapturerPageAsync()
@@ -1404,8 +1398,8 @@ internal sealed class MainForm : Form
 
         var reponse = MessageBox.Show(
             this,
-            "Supprimer tous les cookies de ce profil WebView2 ? La session Xbox sera perdue.",
-            "Purger les cookies",
+            "Delete all cookies for this WebView2 profile? The Xbox sign-in session will be lost.",
+            "Clear cookies",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2);
@@ -1431,32 +1425,43 @@ internal sealed class MainForm : Form
         }
 
         _verdictFlux.Text = verdict;
-        switch (verdict)
+        if (verdict.Contains("playing", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("en cours", StringComparison.OrdinalIgnoreCase))
         {
-            case "flux en cours":
-                _verdictFlux.BackColor = Color.FromArgb(18, 72, 36);
-                _verdictFlux.ForeColor = Color.FromArgb(120, 220, 140);
-                break;
-            case "échec":
-                _verdictFlux.BackColor = Color.FromArgb(72, 18, 18);
-                _verdictFlux.ForeColor = Color.FromArgb(255, 120, 120);
-                break;
-            default:
-                _verdictFlux.BackColor = Color.FromArgb(72, 56, 12);
-                _verdictFlux.ForeColor = Color.FromArgb(255, 196, 64);
-                break;
+            _verdictFlux.BackColor = Color.FromArgb(18, 72, 36);
+            _verdictFlux.ForeColor = Color.FromArgb(120, 220, 140);
+        }
+        else if (verdict.Contains("failed", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("subscription", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("échec", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("erreur", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("blocage", StringComparison.OrdinalIgnoreCase))
+        {
+            _verdictFlux.BackColor = Color.FromArgb(72, 18, 18);
+            _verdictFlux.ForeColor = Color.FromArgb(255, 120, 120);
+        }
+        else
+        {
+            _verdictFlux.BackColor = Color.FromArgb(72, 56, 12);
+            _verdictFlux.ForeColor = Color.FromArgb(255, 196, 64);
         }
 
-        Journal.Session("Verdict flux : " + verdict);
-        if (verdict == "flux en cours")
+        Journal.Session("Stream verdict: " + verdict);
+        if (verdict.Contains("playing", StringComparison.OrdinalIgnoreCase)
+            || verdict.Contains("en cours", StringComparison.OrdinalIgnoreCase))
             _collecte.NoterFluxDemarre();
-        else if (verdict == "blocage formule" && _coeur is not null)
+        else if ((verdict.Contains("subscription", StringComparison.OrdinalIgnoreCase)
+                || verdict.Contains("blocage formule", StringComparison.OrdinalIgnoreCase))
+            && _coeur is not null)
             _ = _collecte.NoterBlocageAsync(_coeur);
     }
 
     private void AppliquerIndicateur(bool presente)
     {
-        _indicateurSession.Text = presente ? "session détectée" : "session absente";
+        _indicateurSession.Text = presente
+            ? "Xbox web session: cookies present (play.xbox.com / xboxlive.com) — likely signed in"
+            : "Xbox web session: none — no play.xbox.com / xboxlive.com cookies (sign in)";
         _indicateurSession.BackColor = presente
             ? Color.FromArgb(18, 72, 36)
             : Color.FromArgb(72, 32, 24);
@@ -1482,7 +1487,9 @@ internal sealed class MainForm : Form
                 return;
 
             _sessionDetectee = presente;
-            Journal.Ecrire(presente ? "Session : session détectée." : "Session : session absente.");
+            Journal.Ecrire(presente
+                ? "Xbox web session: cookies present (play.xbox.com / xboxlive.com)."
+                : "Xbox web session: none (no play.xbox.com / xboxlive.com cookies).");
         }
         catch (Exception ex)
         {
@@ -1497,11 +1504,32 @@ internal sealed class MainForm : Form
     private void BasculerPanneau()
     {
         _panneau.Visible = !_panneau.Visible;
+        // Diagnostics stay inside F12; never leave floating banners on the game view.
+        _zoneDiag.Visible = false;
         if (!_panneau.Visible)
             return;
 
+        if (_zoneEchec.TextLength > 0)
+            _zoneEchec.Visible = true;
         _zone.SelectionStart = _zone.TextLength;
         _zone.ScrollToCaret();
+    }
+
+    /// <summary>F11 : masque bandeaux + panneau + diag pour une capture d'écran propre.</summary>
+    private void BasculerModeCapture()
+    {
+        _modeCapture = !_modeCapture;
+        _verdictFlux.Visible = !_modeCapture;
+        _indicateurSession.Visible = !_modeCapture;
+        if (_modeCapture)
+        {
+            _panneau.Visible = false;
+            _zoneDiag.Visible = false;
+            _zoneEchec.Visible = false;
+        }
+        Journal.Ecrire(_modeCapture
+            ? "Screenshot mode: overlays hidden (F11 to show again)."
+            : "Screenshot mode: overlays shown again.");
     }
 
     private async void SonderAsync(object? sender, EventArgs e)
@@ -1537,12 +1565,12 @@ internal sealed class MainForm : Form
             if (IsDisposed)
                 return;
 
-            _zoneSonde.Text = "Sonde JS indisponible : " + ex.Message
+            _zoneSonde.Text = "JS probe unavailable: " + ex.Message
                 + (_dernierReleve is null ? "" : Environment.NewLine + Environment.NewLine + FormaterSonde(_dernierReleve));
             if (!string.Equals(_derniereErreurSonde, ex.Message, StringComparison.Ordinal))
             {
                 _derniereErreurSonde = ex.Message;
-                Journal.Erreur(ex, "Sonde JavaScript");
+                Journal.Erreur(ex, "JavaScript probe");
             }
         }
         finally
@@ -1617,16 +1645,18 @@ internal sealed class MainForm : Form
     private string FormaterSonde(ReleveJs releve)
     {
         var sb = new StringBuilder();
-        sb.Append("Sonde ").AppendLine(releve.Instant.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
-        sb.AppendLine(_sessionDetectee == true ? "session détectée" : "session absente");
+        sb.Append("Probe ").AppendLine(releve.Instant.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+        sb.AppendLine(_sessionDetectee == true
+            ? "Xbox web session: cookies present"
+            : "Xbox web session: none");
         if (!_configuration.Spoof)
         {
-            sb.AppendLine("spoof désactivé — UA WebView2, aucun en-tête, aucune injection");
+            sb.AppendLine("spoof off — stock WebView2 UA, no forced headers, no JS inject");
             sb.AppendLine("navigator.userAgent");
-            sb.AppendLine("  observé : " + (releve.UserAgent ?? "(indisponible)"));
+            sb.AppendLine("  observed: " + (releve.UserAgent ?? "(unavailable)"));
             sb.AppendLine("navigator.platform");
-            sb.AppendLine("  observé : " + (releve.Platform ?? "(indisponible)"));
-            sb.AppendLine("manettes : " + (releve.Manettes ?? "(indisponible)"));
+            sb.AppendLine("  observed: " + (releve.Platform ?? "(unavailable)"));
+            sb.AppendLine("gamepads: " + (releve.Manettes ?? "(unavailable)"));
             return sb.ToString().TrimEnd();
         }
 
@@ -1666,7 +1696,7 @@ internal sealed class MainForm : Form
             "navigator.userAgentData.platform",
             releve.UaPlatform,
             _configuration.JsEnv.Platform));
-        sb.AppendLine("manettes : " + (releve.Manettes ?? "(indisponible)"));
+        sb.AppendLine("gamepads: " + (releve.Manettes ?? "(unavailable)"));
         return sb.ToString().TrimEnd();
     }
 
@@ -1674,10 +1704,10 @@ internal sealed class MainForm : Form
     {
         var marqueur = attendu is null
             ? "—"
-            : string.Equals(observe, attendu, StringComparison.Ordinal) ? "OK" : "ÉCART";
+            : string.Equals(observe, attendu, StringComparison.Ordinal) ? "OK" : "DIFF";
         return nom + "  " + marqueur + Environment.NewLine
-            + "  observé : " + (observe ?? "(indisponible)") + Environment.NewLine
-            + "  attendu : " + (attendu ?? "—");
+            + "  observed: " + (observe ?? "(unavailable)") + Environment.NewLine
+            + "  expected: " + (attendu ?? "—");
     }
 
     private void ExporterRapport()
@@ -1686,27 +1716,29 @@ internal sealed class MainForm : Form
         {
             var dossier = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "XboxTVClient");
+                "PlayAsTV");
             Directory.CreateDirectory(dossier);
             var chemin = Path.Combine(dossier, "rapport-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + ".txt");
             File.WriteAllText(chemin, ConstruireRapport(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             Journal.Ecrire("Rapport exporté : " + chemin);
-            MessageBox.Show(chemin, "Rapport exporté", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(chemin, "Report exported", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            Journal.Erreur(ex, "Export du rapport");
-            MessageBox.Show(ex.Message, "Export du rapport", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Journal.Erreur(ex, "Export report");
+            MessageBox.Show(ex.Message, "Export report", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private string ConstruireRapport()
     {
         var sb = new StringBuilder();
-        sb.Append("Profil : ").AppendLine(_configuration.Chemin);
-        sb.Append("URL : ").AppendLine(_configuration.StreamUrl);
-        sb.Append("spoof : ").AppendLine(_configuration.Spoof ? "oui" : "non");
-        sb.Append("session : ").AppendLine(_sessionDetectee == true ? "session détectée" : "session absente");
+        sb.Append("Profile: ").AppendLine(_configuration.Chemin);
+        sb.Append("URL: ").AppendLine(_configuration.StreamUrl);
+        sb.Append("spoof: ").AppendLine(_configuration.Spoof ? "yes" : "no");
+        sb.Append("Xbox web session: ").AppendLine(_sessionDetectee == true
+            ? "cookies present (play.xbox.com / xboxlive.com)"
+            : "none");
         sb.Append("collect_mode : ").AppendLine(_configuration.CollectMode);
         sb.AppendLine();
         sb.AppendLine("UA attendu");

@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Vérifie qu'une navigation vers le flux produit vraiment une vidéo en lecture.
@@ -51,8 +51,10 @@ internal sealed class FluxDiagnostic : IDisposable
         _lectureAtteinte = false;
         _echeanceUtc = DateTime.UtcNow.AddSeconds(DureeSecondes);
         _sondage.Start();
-        Journal.Flux("Minuteur de " + DureeSecondes.ToString(CultureInfo.InvariantCulture) + " s démarré.");
-        Verdict?.Invoke("en attente");
+        Journal.Flux("Timer started: " + DureeSecondes.ToString(CultureInfo.InvariantCulture) + " s.");
+        Verdict?.Invoke(
+            "Video stream: waiting — no HTML5 playback yet ("
+            + DureeSecondes.ToString(CultureInfo.InvariantCulture) + "s probe)");
     }
 
     public void Dispose()
@@ -78,8 +80,8 @@ internal sealed class FluxDiagnostic : IDisposable
                 _lectureAtteinte = true;
                 _actif = false;
                 _sondage.Stop();
-                Journal.Flux("Lecture atteinte : une vidéo a readyState >= 3.");
-                Verdict?.Invoke("flux en cours");
+                Journal.Flux("Playback reached: a video has readyState >= 3.");
+                Verdict?.Invoke("Video stream: playing — <video> element with readyState ≥ 3");
                 return;
             }
 
@@ -99,13 +101,13 @@ internal sealed class FluxDiagnostic : IDisposable
 
             var texte = await PageWeb.TexteAsync(_coeur.ExecuteScriptAsync, 2000);
             var sb = new StringBuilder();
-            sb.AppendLine("ÉCHEC flux : aucune vidéo n'a atteint readyState >= 3 en 90 s.");
+            sb.AppendLine("STREAM FAIL: no video reached readyState >= 3 within 90 s.");
             sb.Append("URL: ").AppendLine(_coeur.Source);
             sb.Append("HTTP: ").AppendLine(_dernierHttp.ToString(CultureInfo.InvariantCulture));
-            sb.AppendLine("Texte visible:");
+            sb.AppendLine("Visible text:");
             sb.Append(texte.Length <= 2000 ? texte : texte[..2000]);
             Journal.Flux(sb.ToString().TrimEnd());
-            Verdict?.Invoke("échec");
+            Verdict?.Invoke("Video stream: failed — no video readyState ≥ 3 within 90s");
         }
         catch (Exception ex)
         {
@@ -163,8 +165,8 @@ internal sealed class FluxDiagnostic : IDisposable
         Journal.Flux("[BLOCAGE] " + extrait);
         _actif = false;
         _sondage.Stop();
-        Journal.Flux("Verdict : blocage formule");
-        Verdict?.Invoke("blocage formule");
+        Journal.Flux("Verdict: subscription wall");
+        Verdict?.Invoke("Video stream: subscription wall — upgrade / subscribe text on screen");
         return true;
     }
 
@@ -181,8 +183,8 @@ internal sealed class FluxDiagnostic : IDisposable
         Journal.Flux("[ERREUR] " + extrait + Environment.NewLine + "URL: " + coeur.Source);
         _actif = false;
         _sondage.Stop();
-        Journal.Flux("Verdict : erreur de flux");
-        Verdict?.Invoke("erreur de flux");
+        Journal.Flux("Verdict: page error");
+        Verdict?.Invoke("Video stream: page error — visible failure text (error / incompatible / impossible…)");
         return true;
     }
 

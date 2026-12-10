@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Journal texte append-only. L'écriture disque est déportée sur un thread de fond :
@@ -30,7 +30,7 @@ internal static class Journal
     private static StreamWriter _ecrivainVideo;
     private static int _ferme;
 
-    /// <summary>Chemin du fichier courant, sous %LOCALAPPDATA%\XboxTVClient.</summary>
+    /// <summary>Chemin du fichier courant, sous %LOCALAPPDATA%\PlayAsTV.</summary>
     public static string Chemin { get; }
 
     /// <summary>Requêtes marquées AUTH et SAMSUNG, fichier séparé du journal général.</summary>
@@ -52,7 +52,7 @@ internal static class Journal
     {
         var dossier = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "XboxTVClient");
+            "PlayAsTV");
         Directory.CreateDirectory(dossier);
         Dossier = dossier;
         Chemin = Path.Combine(dossier, "journal-requetes.log");
@@ -452,7 +452,7 @@ internal static class Journal
         Debug.WriteLine(ex);
         try
         {
-            var secours = Path.Combine(Path.GetTempPath(), "XboxTVClient-erreur-journal.txt");
+            var secours = Path.Combine(Path.GetTempPath(), "PlayAsTV-erreur-journal.txt");
             File.AppendAllText(secours, ex + Environment.NewLine);
         }
         catch (Exception secoursEx)

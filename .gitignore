@@ -5,17 +5,22 @@ obj/
 *.suo
 .vs/
 
-# Runtime / local data
+# Runtime / local data (never publish sessions)
 *.log
 journal*.txt
 run-*.txt
+manette.txt
+session.log
+cookies-releve.json
 WebView2/
 userdata/
 cookies/
 *.cookie
 *.bin
+docs/screenshots/*
+!docs/screenshots/README.md
 
-# Secrets / local tokens (ne jamais publier)
+# Secrets / local tokens (never publish)
 **/xsts_token*
 !**/*.json
 .env

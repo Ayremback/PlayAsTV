@@ -1,7 +1,7 @@
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Popup OAuth. Même CoreWebView2Environment que la fenêtre principale, donc les mêmes cookies.
@@ -40,7 +40,7 @@ internal sealed class FenetreAuth : Form
         _fermee = fermee;
         _ouvrirAutre = ouvrirAutre;
 
-        Text = "Connexion Xbox";
+        Text = "Xbox sign-in";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.Sizable;
         Width = 520;

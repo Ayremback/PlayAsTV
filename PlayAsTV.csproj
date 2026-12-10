@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <RootNamespace>XboxTVClient</RootNamespace>
-    <AssemblyName>XboxTVClient</AssemblyName>
+    <RootNamespace>PlayAsTV</RootNamespace>
+    <AssemblyName>PlayAsTV</AssemblyName>
     <Version>1.0.0</Version>
     <!-- Un seul exe à la publication. Le runtime .NET 8 de la machine suffit ;
          le chargeur natif WebView2 est extrait au démarrage. -->
@@ -33,7 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Inject.js" LogicalName="XboxTVClient.Inject.js" />
+    <EmbeddedResource Include="Inject.js" LogicalName="PlayAsTV.Inject.js" />
   </ItemGroup>
 
   <!-- Config externe, à côté de l'exe : exclue du bundle single-file pour rester éditable. -->

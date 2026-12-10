@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>Écrit le parcours d'authentification dans journal-auth.log, sans secret.</summary>
 internal static class JournalAuth

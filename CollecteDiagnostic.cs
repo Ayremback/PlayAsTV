@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.Core;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Relevé par lancement, à côté de journal-flux.log.

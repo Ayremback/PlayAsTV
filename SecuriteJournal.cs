@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Retire les identifiants et les mots de passe avant toute écriture de journal.

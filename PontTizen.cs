@@ -1,4 +1,4 @@
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Pont Tizen injecté avant les scripts de page, uniquement si js_bridge est vrai.

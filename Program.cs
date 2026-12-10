@@ -1,4 +1,4 @@
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Point d'entrée. Toutes les exceptions qui échappent à l'interface sont écrites dans le journal.
@@ -37,7 +37,7 @@ internal static class Program
         {
             MessageBox.Show(
                 ex.Message,
-                "Xbox TV — configuration",
+                "PlayAsTV — configuration",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             Environment.ExitCode = 1;
@@ -55,7 +55,7 @@ internal static class Program
 
             MessageBox.Show(
                 ex.Message,
-                "Xbox TV",
+                "PlayAsTV",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

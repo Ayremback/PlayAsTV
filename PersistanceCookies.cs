@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Compare les cookies du profil WebView2 avec le relevé écrit à l'arrêt précédent.
@@ -9,12 +9,12 @@ namespace XboxTVClient;
 /// </summary>
 internal static class PersistanceCookies
 {
-    private const string NomMarqueur = "XboxTVClient.persistance";
+    private const string NomMarqueur = "PlayAsTV.persistance";
     private const string DomaineMarqueur = ".play.xbox.com";
 
     private static string CheminReleve => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "XboxTVClient",
+        "PlayAsTV",
         "cookies-releve.json");
 
     public static async Task VerifierAuDemarrageAsync(CoreWebView2CookieManager gestionnaire)

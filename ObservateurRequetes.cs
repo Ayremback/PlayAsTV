@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Intercepte toutes les ressources et écrit méthode, URL, en-têtes, puis les 3xx avec Location.

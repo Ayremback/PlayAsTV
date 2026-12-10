@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace XboxTVClient;
+namespace PlayAsTV;
 
 /// <summary>
 /// Charge Inject.js et y substitue les jetons depuis le profil.
@@ -11,7 +11,7 @@ namespace XboxTVClient;
 /// </summary>
 internal static class Spoof
 {
-    private const string NomRessource = "XboxTVClient.Inject.js";
+    private const string NomRessource = "PlayAsTV.Inject.js";
 
     public static string Construire(ConfigurationClient configuration)
     {
